@@ -1,0 +1,1911 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dragon Egg Quest</title>
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;700;900&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --gold: #d4a017;
+    --gold-light: #f0c040;
+    --gold-dark: #8b6914;
+    --ember: #c0392b;
+    --ember-light: #e74c3c;
+    --dark: #0a0608;
+    --dark2: #110c10;
+    --dark3: #1a1118;
+    --stone: #2c2030;
+    --stone2: #3d2d42;
+    --parchment: #f5e8c7;
+    --parchment2: #e8d5a3;
+    --dragon-green: #2ecc71;
+    --dragon-blue: #3498db;
+    --dragon-purple: #9b59b6;
+    --hp-red: #e74c3c;
+    --xp-yellow: #f39c12;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--dark);
+    color: var(--parchment);
+    font-family: 'Crimson Text', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* BACKGROUND PARTICLES */
+  #bg-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0; pointer-events: none;
+  }
+
+  .screen { 
+    position: relative; z-index: 1;
+    display: none; min-height: 100vh;
+  }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ===== TITLE SCREEN ===== */
+  #title-screen {
+    justify-content: center;
+    background: radial-gradient(ellipse at center, #1a0820 0%, #0a0608 70%);
+  }
+
+  .title-dragon {
+    font-size: 8rem;
+    animation: float 3s ease-in-out infinite;
+    filter: drop-shadow(0 0 30px #c0392b);
+    margin-bottom: 1rem;
+  }
+
+  @keyframes float {
+    0%,100% { transform: translateY(0) rotate(-3deg); }
+    50% { transform: translateY(-20px) rotate(3deg); }
+  }
+
+  .game-title {
+    font-family: 'Cinzel', serif;
+    font-size: 4rem;
+    font-weight: 900;
+    background: linear-gradient(135deg, #d4a017, #f0c040, #d4a017, #8b6914);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: none;
+    letter-spacing: 0.15em;
+    text-align: center;
+    filter: drop-shadow(0 0 20px rgba(212, 160, 23, 0.5));
+    animation: titleGlow 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes titleGlow {
+    from { filter: drop-shadow(0 0 10px rgba(212,160,23,0.3)); }
+    to   { filter: drop-shadow(0 0 30px rgba(212,160,23,0.8)); }
+  }
+
+  .game-subtitle {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 0.3em;
+    margin: 0.5rem 0 3rem;
+    opacity: 0.8;
+  }
+
+  .btn {
+    font-family: 'Cinzel', serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    padding: 0.8rem 2.5rem;
+    border: 2px solid var(--gold);
+    background: linear-gradient(135deg, rgba(212,160,23,0.1), rgba(212,160,23,0.25));
+    color: var(--gold-light);
+    cursor: pointer;
+    transition: all 0.3s;
+    text-transform: uppercase;
+    clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(212,160,23,0.3), rgba(212,160,23,0.5));
+    transform: translateX(-100%);
+    transition: transform 0.3s;
+  }
+
+  .btn:hover::before { transform: translateX(0); }
+  .btn:hover { 
+    border-color: var(--gold-light);
+    box-shadow: 0 0 20px rgba(212,160,23,0.4), inset 0 0 20px rgba(212,160,23,0.1);
+    transform: translateY(-2px);
+  }
+
+  .btn:active { transform: translateY(0); }
+
+  .btn-danger {
+    border-color: var(--ember);
+    color: var(--ember-light);
+    background: linear-gradient(135deg, rgba(192,57,43,0.1), rgba(192,57,43,0.25));
+  }
+  .btn-danger::before { background: linear-gradient(135deg, rgba(192,57,43,0.3), rgba(192,57,43,0.5)); }
+  .btn-danger:hover { border-color: var(--ember-light); box-shadow: 0 0 20px rgba(192,57,43,0.4); }
+
+  .title-lore {
+    max-width: 600px;
+    text-align: center;
+    font-style: italic;
+    color: var(--parchment2);
+    font-size: 1.05rem;
+    line-height: 1.8;
+    margin-bottom: 3rem;
+    padding: 1.5rem;
+    border: 1px solid rgba(212,160,23,0.2);
+    background: rgba(0,0,0,0.3);
+    position: relative;
+  }
+
+  .title-lore::before, .title-lore::after {
+    content: '⚜';
+    font-style: normal;
+    position: absolute;
+    color: var(--gold);
+    font-size: 1.2rem;
+  }
+  .title-lore::before { top: -0.7rem; left: 50%; transform: translateX(-50%); background: var(--dark); padding: 0 0.5rem; }
+  .title-lore::after { bottom: -0.7rem; left: 50%; transform: translateX(-50%); background: var(--dark); padding: 0 0.5rem; }
+
+  /* ===== CHARACTER SELECTION ===== */
+  #char-screen {
+    background: radial-gradient(ellipse at top, #1a1020 0%, #0a0608 60%);
+    padding: 2rem;
+    gap: 1.5rem;
+  }
+
+  .screen-title {
+    font-family: 'Cinzel', serif;
+    font-size: 2rem;
+    color: var(--gold);
+    text-align: center;
+    letter-spacing: 0.2em;
+    text-shadow: 0 0 20px rgba(212,160,23,0.5);
+  }
+
+  .screen-title .icon { margin-right: 0.5rem; }
+
+  .chars-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    width: 100%;
+  }
+
+  .char-card {
+    border: 2px solid var(--stone2);
+    background: linear-gradient(135deg, var(--dark2), var(--dark3));
+    padding: 1.5rem;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+  }
+
+  .char-card::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, transparent, rgba(212,160,23,0.05));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .char-card:hover { border-color: var(--gold); transform: translateY(-4px); }
+  .char-card:hover::before { opacity: 1; }
+  .char-card.selected { border-color: var(--gold-light); box-shadow: 0 0 25px rgba(212,160,23,0.4); }
+
+  .char-emoji { font-size: 3.5rem; display: block; text-align: center; margin-bottom: 0.8rem; }
+  .char-name {
+    font-family: 'Cinzel', serif;
+    font-size: 1.2rem;
+    color: var(--gold);
+    text-align: center;
+    margin-bottom: 0.3rem;
+  }
+  .char-class {
+    font-size: 0.85rem;
+    color: var(--gold-dark);
+    text-align: center;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+
+  .stat-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.8rem;
+  }
+  .stat-label { width: 60px; color: var(--parchment2); }
+  .stat-track {
+    flex: 1;
+    height: 6px;
+    background: var(--stone);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .stat-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease;
+  }
+  .stat-fill.str { background: linear-gradient(90deg, #e74c3c, #c0392b); }
+  .stat-fill.agi { background: linear-gradient(90deg, #2ecc71, #27ae60); }
+  .stat-fill.mag { background: linear-gradient(90deg, #9b59b6, #8e44ad); }
+  .stat-fill.def { background: linear-gradient(90deg, #3498db, #2980b9); }
+
+  .char-desc {
+    font-size: 0.85rem;
+    color: var(--parchment2);
+    font-style: italic;
+    text-align: center;
+    margin-top: 0.8rem;
+    line-height: 1.5;
+  }
+
+  /* Name input */
+  .name-input-wrap {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    max-width: 500px;
+    width: 100%;
+  }
+
+  .name-input {
+    flex: 1;
+    background: rgba(0,0,0,0.5);
+    border: 2px solid var(--stone2);
+    color: var(--parchment);
+    font-family: 'Crimson Text', serif;
+    font-size: 1.1rem;
+    padding: 0.7rem 1rem;
+    outline: none;
+    transition: border-color 0.3s;
+    clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%);
+  }
+  .name-input:focus { border-color: var(--gold); }
+  .name-input::placeholder { color: var(--stone2); }
+
+  /* ===== GAME HUD ===== */
+  #game-screen {
+    padding: 0;
+    background: var(--dark2);
+  }
+
+  .hud {
+    width: 100%;
+    background: linear-gradient(180deg, rgba(0,0,0,0.9), rgba(10,6,8,0.8));
+    border-bottom: 2px solid var(--gold-dark);
+    padding: 0.7rem 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .hud-hero {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .hud-avatar { font-size: 2rem; }
+  .hud-name {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--gold);
+  }
+  .hud-level {
+    font-size: 0.75rem;
+    color: var(--gold-dark);
+  }
+
+  .hud-bars { display: flex; flex-direction: column; gap: 0.3rem; }
+
+  .bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.75rem;
+  }
+  .bar-label { width: 25px; color: var(--parchment2); }
+  .bar-track {
+    width: 120px;
+    height: 8px;
+    background: var(--stone);
+    border-radius: 4px;
+    overflow: hidden;
+    border: 1px solid rgba(255,255,255,0.1);
+  }
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+  .bar-fill.hp { background: linear-gradient(90deg, #c0392b, #e74c3c); }
+  .bar-fill.xp { background: linear-gradient(90deg, #d4a017, #f0c040); }
+  .bar-fill.mp { background: linear-gradient(90deg, #2980b9, #3498db); }
+  .bar-val { color: var(--parchment2); min-width: 50px; }
+
+  .hud-stats {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+  }
+
+  .hud-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+  }
+  .hud-stat-icon { font-size: 1rem; }
+  .hud-stat-val {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    color: var(--gold);
+  }
+  .hud-stat-label { font-size: 0.6rem; color: var(--parchment2); }
+
+  .hud-eggs {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--dragon-green);
+    background: rgba(46,204,113,0.1);
+    padding: 0.3rem 0.8rem;
+    border: 1px solid rgba(46,204,113,0.3);
+    border-radius: 4px;
+  }
+
+  .hud-gold {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold);
+  }
+
+  /* ===== MAIN GAME AREA ===== */
+  .game-area {
+    flex: 1;
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+  }
+
+  /* Location Card */
+  .location-card {
+    border: 2px solid var(--stone2);
+    background: linear-gradient(135deg, var(--dark3), var(--dark2));
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .location-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  .location-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+
+  .location-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.4rem;
+    color: var(--gold);
+  }
+
+  .location-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border: 1px solid;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .badge-town { border-color: var(--dragon-green); color: var(--dragon-green); }
+  .badge-dungeon { border-color: var(--ember); color: var(--ember-light); }
+  .badge-castle { border-color: var(--gold); color: var(--gold); }
+
+  /* AI Narrative Box */
+  .narrative-box {
+    background: rgba(0,0,0,0.4);
+    border-left: 3px solid var(--gold-dark);
+    padding: 1rem 1.2rem;
+    font-style: italic;
+    font-size: 1rem;
+    line-height: 1.8;
+    color: var(--parchment2);
+    margin-bottom: 1rem;
+    min-height: 80px;
+    position: relative;
+  }
+
+  .narrative-box.loading::after {
+    content: '';
+    display: inline-block;
+    width: 8px; height: 8px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: blink 0.8s infinite;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+  /* Actions */
+  .actions-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 0.8rem;
+  }
+
+  .action-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    padding: 0.7rem 1rem;
+    border: 1px solid var(--stone2);
+    background: linear-gradient(135deg, rgba(44,32,48,0.8), rgba(26,17,24,0.9));
+    color: var(--parchment);
+    cursor: pointer;
+    transition: all 0.25s;
+    text-align: left;
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .action-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: rgba(212,160,23,0.08);
+    transform: translateX(-100%);
+    transition: transform 0.25s;
+  }
+
+  .action-btn:hover { 
+    border-color: var(--gold-dark);
+    color: var(--gold-light);
+    transform: translateX(3px);
+  }
+  .action-btn:hover::before { transform: translateX(0); }
+  .action-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .action-icon { font-size: 1.2rem; }
+  .action-label { flex: 1; }
+  .action-cost { font-size: 0.65rem; color: var(--dragon-blue); }
+
+  /* Combat Screen */
+  .combat-box {
+    border: 2px solid var(--ember-light);
+    background: linear-gradient(135deg, #1a0808, #0d0505);
+    padding: 1.5rem;
+    position: relative;
+    box-shadow: 0 0 30px rgba(192,57,43,0.2);
+    animation: combatPulse 2s ease-in-out infinite;
+  }
+
+  @keyframes combatPulse {
+    0%,100% { box-shadow: 0 0 15px rgba(192,57,43,0.2); }
+    50% { box-shadow: 0 0 30px rgba(192,57,43,0.4); }
+  }
+
+  .combat-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.1rem;
+    color: var(--ember-light);
+    text-align: center;
+    margin-bottom: 1rem;
+    letter-spacing: 0.15em;
+  }
+
+  .combatants {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .combatant {
+    flex: 1;
+    text-align: center;
+    padding: 1rem;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .combatant-avatar { font-size: 3rem; display: block; margin-bottom: 0.5rem; animation: float 2s ease-in-out infinite; }
+  .combatant-name { font-family: 'Cinzel', serif; font-size: 0.9rem; color: var(--gold); }
+  .combatant-hp-bar { margin-top: 0.5rem; }
+
+  .vs-divider {
+    font-family: 'Cinzel', serif;
+    font-size: 1.5rem;
+    color: var(--ember);
+    font-weight: 900;
+    text-shadow: 0 0 15px rgba(192,57,43,0.8);
+    animation: pulse 1s infinite;
+  }
+
+  @keyframes pulse { 0%,100%{transform:scale(1)} 50%{transform:scale(1.1)} }
+
+  .combat-log {
+    background: rgba(0,0,0,0.5);
+    padding: 0.8rem;
+    font-size: 0.85rem;
+    line-height: 1.8;
+    color: var(--parchment2);
+    max-height: 120px;
+    overflow-y: auto;
+    margin-bottom: 1rem;
+    border: 1px solid rgba(255,255,255,0.05);
+  }
+
+  .log-hit { color: var(--ember-light); }
+  .log-miss { color: var(--stone2); }
+  .log-crit { color: var(--gold-light); font-weight: bold; }
+  .log-heal { color: var(--dragon-green); }
+  .log-magic { color: var(--dragon-purple); }
+  .log-enemy { color: #ff6b6b; }
+
+  .combat-actions {
+    display: flex;
+    gap: 0.8rem;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .combat-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.8rem;
+    padding: 0.6rem 1.2rem;
+    border: 1px solid;
+    background: rgba(0,0,0,0.4);
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .combat-btn.attack { border-color: var(--ember); color: var(--ember-light); }
+  .combat-btn.magic { border-color: var(--dragon-purple); color: var(--dragon-purple); }
+  .combat-btn.defend { border-color: var(--dragon-blue); color: var(--dragon-blue); }
+  .combat-btn.flee { border-color: var(--stone2); color: var(--parchment2); }
+
+  .combat-btn:hover { filter: brightness(1.3); transform: scale(1.05); }
+  .combat-btn:disabled { opacity: 0.3; cursor: not-allowed; transform: none; }
+
+  /* Inventory / Eggs */
+  .panel {
+    border: 1px solid var(--stone2);
+    background: rgba(0,0,0,0.3);
+    padding: 1rem;
+  }
+
+  .panel-title {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--gold-dark);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 0.8rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--stone2);
+  }
+
+  .eggs-display {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .egg-item {
+    background: rgba(46,204,113,0.1);
+    border: 1px solid rgba(46,204,113,0.3);
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--dragon-green);
+  }
+
+  /* Map */
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0.5rem;
+  }
+
+  .map-cell {
+    aspect-ratio: 1;
+    border: 1px solid var(--stone2);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    font-size: 1.5rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: rgba(0,0,0,0.3);
+    position: relative;
+  }
+
+  .map-cell:hover { border-color: var(--gold); background: rgba(212,160,23,0.05); }
+  .map-cell.current { border-color: var(--gold-light); background: rgba(212,160,23,0.1); }
+  .map-cell.locked { opacity: 0.3; cursor: not-allowed; }
+  .map-cell.boss { border-color: var(--ember); }
+
+  .map-cell-name {
+    font-size: 0.5rem;
+    font-family: 'Cinzel', serif;
+    color: var(--parchment2);
+    text-align: center;
+    padding: 0 2px;
+  }
+
+  .map-cell-badge {
+    position: absolute;
+    top: 2px; right: 2px;
+    font-size: 0.5rem;
+    color: var(--gold);
+  }
+
+  /* Notifications */
+  .notification {
+    position: fixed;
+    top: 80px; right: 20px;
+    background: linear-gradient(135deg, var(--dark3), var(--stone));
+    border: 2px solid var(--gold);
+    padding: 0.8rem 1.2rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.85rem;
+    color: var(--gold-light);
+    z-index: 1000;
+    animation: slideIn 0.3s ease, slideOut 0.3s ease 2.7s;
+    box-shadow: 0 0 20px rgba(212,160,23,0.3);
+    max-width: 300px;
+  }
+
+  @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slideOut { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+  /* Level Up */
+  .level-up-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.8);
+    z-index: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: fadeIn 0.3s;
+  }
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .level-up-box {
+    border: 3px solid var(--gold);
+    background: linear-gradient(135deg, var(--dark3), var(--dark2));
+    padding: 3rem;
+    text-align: center;
+    box-shadow: 0 0 60px rgba(212,160,23,0.5);
+    animation: scaleIn 0.4s ease;
+    max-width: 400px;
+  }
+
+  @keyframes scaleIn { from { transform: scale(0.5); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  .level-up-title {
+    font-family: 'Cinzel', serif;
+    font-size: 2.5rem;
+    color: var(--gold-light);
+    text-shadow: 0 0 30px rgba(212,160,23,0.8);
+    margin-bottom: 0.5rem;
+  }
+
+  .level-up-num {
+    font-family: 'Cinzel', serif;
+    font-size: 5rem;
+    color: var(--gold);
+    line-height: 1;
+    filter: drop-shadow(0 0 20px rgba(212,160,23,0.8));
+  }
+
+  .level-up-bonus {
+    color: var(--parchment2);
+    font-style: italic;
+    margin: 1rem 0 2rem;
+    font-size: 1rem;
+  }
+
+  /* REWARD SCREEN */
+  .reward-box {
+    border: 2px solid var(--dragon-green);
+    background: linear-gradient(135deg, rgba(0,20,10,0.9), var(--dark3));
+    padding: 1.5rem;
+    text-align: center;
+    box-shadow: 0 0 30px rgba(46,204,113,0.2);
+  }
+
+  .reward-title {
+    font-family: 'Cinzel', serif;
+    font-size: 1.5rem;
+    color: var(--dragon-green);
+    margin-bottom: 1rem;
+    text-shadow: 0 0 15px rgba(46,204,113,0.5);
+  }
+
+  .reward-items {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 1rem;
+  }
+
+  .reward-item {
+    background: rgba(46,204,113,0.1);
+    border: 1px solid rgba(46,204,113,0.3);
+    padding: 0.8rem 1.2rem;
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    color: var(--gold-light);
+    text-align: center;
+  }
+
+  /* Loading */
+  .loading-ring {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 2px solid var(--stone2);
+    border-top-color: var(--gold);
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--dark); }
+  ::-webkit-scrollbar-thumb { background: var(--stone2); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--gold-dark); }
+
+  /* Responsive */
+  @media (max-width: 600px) {
+    .game-title { font-size: 2.5rem; }
+    .chars-grid { grid-template-columns: 1fr 1fr; }
+    .hud { gap: 0.8rem; }
+    .bar-track { width: 80px; }
+    .map-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  /* Dungeon atmosphere */
+  .dungeon-bg { background: radial-gradient(ellipse at center, #1a0a08 0%, #0a0608 100%); }
+  .castle-bg { background: radial-gradient(ellipse at top, #0a1020 0%, #0a0608 100%); }
+  .town-bg { background: radial-gradient(ellipse at bottom, #0a1208 0%, #0a0608 100%); }
+  .dragon-lair-bg { background: radial-gradient(ellipse at center, #200808 0%, #0a0608 100%); }
+</style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+
+<!-- TITLE SCREEN -->
+<div id="title-screen" class="screen active">
+  <div class="title-dragon">🐉</div>
+  <div class="game-title">DRAGON EGG QUEST</div>
+  <div class="game-subtitle">⚔ A Jornada dos Ovos Perdidos ⚔</div>
+  <div class="title-lore">
+    Os Lordes Dragões choraram por eras. Seus ovos — tesouros de uma civilização antiga — foram roubados por forças das trevas e espalhados pelas masmorras e castelos malditos de Valdrath. Apenas um herói de coração verdadeiro pode recuperá-los e devolvê-los aos seus legítimos donos.
+  </div>
+  <button class="btn" onclick="showScreen('char-screen')">⚔ Iniciar Aventura</button>
+</div>
+
+<!-- CHARACTER SELECTION -->
+<div id="char-screen" class="screen">
+  <div class="screen-title"><span class="icon">🧙</span> Escolha seu Herói</div>
+  <div class="chars-grid" id="chars-grid"></div>
+  <div class="name-input-wrap">
+    <input type="text" class="name-input" id="hero-name" placeholder="Nome do seu herói..." maxlength="20">
+    <button class="btn" id="start-btn" onclick="startGame()" disabled>Embarcar →</button>
+  </div>
+</div>
+
+<!-- GAME SCREEN -->
+<div id="game-screen" class="screen">
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-hero">
+      <div class="hud-avatar" id="hud-avatar">⚔</div>
+      <div>
+        <div class="hud-name" id="hud-name">Herói</div>
+        <div class="hud-level" id="hud-level">Nível 1 · Guerreiro</div>
+      </div>
+    </div>
+    <div class="hud-bars">
+      <div class="bar-wrap">
+        <span class="bar-label">❤️</span>
+        <div class="bar-track"><div class="bar-fill hp" id="hp-bar" style="width:100%"></div></div>
+        <span class="bar-val" id="hp-val">100/100</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">✨</span>
+        <div class="bar-track"><div class="bar-fill xp" id="xp-bar" style="width:0%"></div></div>
+        <span class="bar-val" id="xp-val">0/100 XP</span>
+      </div>
+      <div class="bar-wrap">
+        <span class="bar-label">💧</span>
+        <div class="bar-track"><div class="bar-fill mp" id="mp-bar" style="width:100%"></div></div>
+        <span class="bar-val" id="mp-val">50/50</span>
+      </div>
+    </div>
+    <div class="hud-stats">
+      <div class="hud-stat">
+        <span class="hud-stat-icon">⚔</span>
+        <span class="hud-stat-val" id="stat-atk">10</span>
+        <span class="hud-stat-label">ATQ</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-stat-icon">🛡</span>
+        <span class="hud-stat-val" id="stat-def">5</span>
+        <span class="hud-stat-label">DEF</span>
+      </div>
+      <div class="hud-stat">
+        <span class="hud-stat-icon">💨</span>
+        <span class="hud-stat-val" id="stat-agi">8</span>
+        <span class="hud-stat-label">AGI</span>
+      </div>
+    </div>
+    <div class="hud-gold">💰 <span id="hud-gold">50</span></div>
+    <div class="hud-eggs">🥚 <span id="hud-eggs">0</span>/10 Ovos</div>
+  </div>
+
+  <!-- Game Content -->
+  <div class="game-area" id="game-area">
+    <!-- Dynamic content injected here -->
+  </div>
+</div>
+
+<script>
+// ===================================================
+// GAME STATE
+// ===================================================
+const CHARACTERS = [
+  {
+    id: 'warrior', emoji: '⚔️', name: 'Theron', class: 'Guerreiro das Runas',
+    desc: 'Mestre das lâminas antigas, forjado nas guerras do Norte.',
+    stats: { str: 90, agi: 50, mag: 20, def: 80 },
+    base: { hp: 120, mp: 30, atk: 15, def: 10, agi: 8 },
+    skills: ['Golpe Brutal', 'Escudo Rúnico', 'Fúria Berserker']
+  },
+  {
+    id: 'mage', emoji: '🧙', name: 'Lyria', class: 'Maga Arcana',
+    desc: 'Estudiosa dos feitiços proibidos, guardiã do saber oculto.',
+    stats: { str: 20, agi: 60, mag: 95, def: 30 },
+    base: { hp: 70, mp: 100, atk: 8, def: 4, agi: 10 },
+    skills: ['Bola de Fogo', 'Congelamento', 'Tempestade Arcana']
+  },
+  {
+    id: 'rogue', emoji: '🗡️', name: 'Kael', class: 'Ladino das Sombras',
+    desc: 'Invisível nas trevas, letal no silêncio das noites sem lua.',
+    stats: { str: 60, agi: 95, mag: 40, def: 50 },
+    base: { hp: 85, mp: 50, atk: 12, def: 6, agi: 15 },
+    skills: ['Ataque Furtivo', 'Veneno', 'Desaparecer']
+  },
+  {
+    id: 'paladin', emoji: '🛡️', name: 'Sera', class: 'Paladina Sagrada',
+    desc: 'Escolhida dos deuses antigos, portadora da chama eterna.',
+    stats: { str: 70, agi: 40, mag: 70, def: 90 },
+    base: { hp: 100, mp: 70, atk: 11, def: 12, agi: 7 },
+    skills: ['Golpe Sagrado', 'Cura Divina', 'Aura Protetora']
+  }
+];
+
+const LOCATIONS = [
+  { id: 'town', name: 'Vila de Valdrath', emoji: '🏘️', type: 'town', level: 1, bg: 'town-bg', desc: 'Um refúgio seguro entre as trevas.' },
+  { id: 'forest', name: 'Floresta Maldita', emoji: '🌲', type: 'dungeon', level: 1, bg: 'dungeon-bg', enemies: ['goblin','lobo-das-sombras','troll'], eggs: true },
+  { id: 'cave', name: 'Caverna do Eco', emoji: '🕳️', type: 'dungeon', level: 2, bg: 'dungeon-bg', enemies: ['orc','espectro','golem de pedra'], eggs: true },
+  { id: 'ruins', name: 'Ruínas de Arkhan', emoji: '🏚️', type: 'dungeon', level: 3, bg: 'dungeon-bg', enemies: ['vampiro','necromanante','golem mágico'], eggs: true },
+  { id: 'swamp', name: 'Pântano das Almas', emoji: '🌿', type: 'dungeon', level: 4, bg: 'dungeon-bg', enemies: ['hidra','witch','serpente gigante'], eggs: true },
+  { id: 'castle1', name: 'Castelo das Sombras', emoji: '🏰', type: 'castle', level: 5, bg: 'castle-bg', boss: 'Lord Maldoth', enemies: ['guarda negro','assassino real'], eggs: true },
+  { id: 'volcano', name: 'Cratera de Fogo', emoji: '🌋', type: 'dungeon', level: 6, bg: 'dungeon-bg', enemies: ['elemental de fogo','demônio menor'], eggs: true },
+  { id: 'castle2', name: 'Torre do Abismo', emoji: '🗼', type: 'castle', level: 8, bg: 'castle-bg', boss: 'Archimage Verath', enemies: ['golem arcano','sombra eterna'], eggs: true },
+  { id: 'lair', name: 'Covil Sombrio', emoji: '💀', type: 'dungeon', level: 10, bg: 'dungeon-bg', boss: 'Dragão Corrompido', enemies: ['draconiano','cultista do dragão'], eggs: true },
+  { id: 'dragon_lord', name: 'Santuário dos Lordes', emoji: '🐉', type: 'dragon_lord', level: 1, bg: 'dragon-lair-bg', desc: 'Onde os Lordes Dragões aguardam seus ovos.' }
+];
+
+const ENEMIES = {
+  'goblin':          { emoji:'👺', hp:25, atk:6, def:2, xp:20, gold:8, egg_chance:0.3 },
+  'lobo-das-sombras':{ emoji:'🐺', hp:35, atk:9, def:3, xp:30, gold:10, egg_chance:0.2 },
+  'troll':           { emoji:'👹', hp:60, atk:12, def:6, xp:50, gold:20, egg_chance:0.4 },
+  'orc':             { emoji:'🧌', hp:50, atk:11, def:5, xp:45, gold:18, egg_chance:0.3 },
+  'espectro':        { emoji:'👻', hp:40, atk:14, def:2, xp:55, gold:22, egg_chance:0.35 },
+  'golem de pedra':  { emoji:'🪨', hp:90, atk:10, def:15, xp:80, gold:35, egg_chance:0.5 },
+  'vampiro':         { emoji:'🧛', hp:70, atk:16, def:8, xp:90, gold:40, egg_chance:0.4 },
+  'necromanante':    { emoji:'💀', hp:55, atk:18, def:4, xp:100, gold:50, egg_chance:0.5 },
+  'golem mágico':    { emoji:'🤖', hp:100, atk:15, def:12, xp:120, gold:55, egg_chance:0.45 },
+  'hidra':           { emoji:'🐍', hp:130, atk:20, def:10, xp:150, gold:70, egg_chance:0.6 },
+  'witch':           { emoji:'🧙‍♀️', hp:80, atk:22, def:6, xp:130, gold:60, egg_chance:0.5 },
+  'serpente gigante':{ emoji:'🐲', hp:110, atk:18, def:8, xp:140, gold:65, egg_chance:0.55 },
+  'guarda negro':    { emoji:'⚔️', hp:85, atk:20, def:14, xp:160, gold:80, egg_chance:0.4 },
+  'assassino real':  { emoji:'🗡️', hp:75, atk:25, def:8, xp:180, gold:90, egg_chance:0.45 },
+  'Lord Maldoth':    { emoji:'👑', hp:250, atk:30, def:20, xp:400, gold:200, egg_chance:1, boss:true },
+  'elemental de fogo':{ emoji:'🔥', hp:100, atk:22, def:10, xp:170, gold:85, egg_chance:0.5 },
+  'demônio menor':   { emoji:'😈', hp:120, atk:26, def:12, xp:200, gold:100, egg_chance:0.55 },
+  'golem arcano':    { emoji:'✨', hp:140, atk:28, def:15, xp:230, gold:120, egg_chance:0.5 },
+  'sombra eterna':   { emoji:'🌑', hp:110, atk:30, def:10, xp:250, gold:130, egg_chance:0.6 },
+  'Archimage Verath':{ emoji:'🧙‍♂️', hp:350, atk:40, def:18, xp:600, gold:300, egg_chance:1, boss:true },
+  'draconiano':      { emoji:'🦎', hp:160, atk:32, def:18, xp:280, gold:150, egg_chance:0.65 },
+  'cultista do dragão':{ emoji:'🎭', hp:130, atk:28, def:12, xp:240, gold:120, egg_chance:0.6 },
+  'Dragão Corrompido':{ emoji:'🐉', hp:500, atk:50, def:25, xp:1000, gold:500, egg_chance:1, boss:true },
+};
+
+const EGG_TYPES = [
+  { name: 'Ovo de Dragão de Fogo', emoji: '🔴', color: '#e74c3c', value: 80 },
+  { name: 'Ovo de Dragão Gelo', emoji: '🔵', color: '#3498db', value: 80 },
+  { name: 'Ovo de Dragão Trovão', emoji: '🟡', color: '#f1c40f', value: 100 },
+  { name: 'Ovo de Dragão Sombrio', emoji: '🟣', color: '#9b59b6', value: 120 },
+  { name: 'Ovo de Dragão Antigo', emoji: '⚪', color: '#ecf0f1', value: 150 },
+];
+
+const DRAGON_LORDS = [
+  { name: 'Ignarr, o Eterno', emoji: '🔴🐉', egg_type: 0, reward_gold: 300, reward_xp: 500, desc: 'Senhor das chamas e da lava primordial.' },
+  { name: 'Frostwyn, o Glacial', emoji: '🔵🐉', egg_type: 1, reward_gold: 300, reward_xp: 500, desc: 'Guardião das montanhas congeladas do norte.' },
+  { name: 'Stormwing', emoji: '🟡🐉', egg_type: 2, reward_gold: 400, reward_xp: 700, desc: 'Senhor das tempestades e dos ventos furiosos.' },
+  { name: 'Shadowmere', emoji: '🟣🐉', egg_type: 3, reward_gold: 500, reward_xp: 900, desc: 'Mestre das sombras e dos segredos ancestrais.' },
+  { name: 'Aethon, o Primordial', emoji: '⚪🐉', egg_type: 4, reward_gold: 600, reward_xp: 1200, desc: 'O mais antigo dos dragões, pai de todos.' },
+];
+
+let gameState = {
+  char: null, name: '', level: 1, xp: 0, xpNext: 100,
+  hp: 100, maxHp: 100, mp: 50, maxMp: 50,
+  atk: 10, def: 5, agi: 8,
+  gold: 50, eggs: [], inventory: [],
+  location: 'town', unlockedLocations: ['town', 'forest', 'dragon_lord'],
+  combat: null, turn: 0, isDefending: false,
+  phase: 'explore', // explore, combat, reward, dragon
+};
+
+let selectedChar = null;
+
+// ===================================================
+// BG PARTICLES
+// ===================================================
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+for (let i = 0; i < 60; i++) {
+  particles.push({
+    x: Math.random() * window.innerWidth,
+    y: Math.random() * window.innerHeight,
+    r: Math.random() * 1.5 + 0.3,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: -Math.random() * 0.5 - 0.1,
+    opacity: Math.random() * 0.6 + 0.1,
+    color: Math.random() > 0.5 ? '#d4a017' : '#c0392b'
+  });
+}
+
+function animateParticles() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.opacity;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    p.x += p.vx; p.y += p.vy;
+    if (p.y < 0) { p.y = canvas.height; p.x = Math.random() * canvas.width; }
+    if (p.x < 0) p.x = canvas.width;
+    if (p.x > canvas.width) p.x = 0;
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// ===================================================
+// SCREENS
+// ===================================================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (id === 'char-screen') buildCharGrid();
+}
+
+function buildCharGrid() {
+  const grid = document.getElementById('chars-grid');
+  grid.innerHTML = '';
+  CHARACTERS.forEach(ch => {
+    const card = document.createElement('div');
+    card.className = 'char-card';
+    card.onclick = () => selectChar(ch.id, card);
+    card.innerHTML = `
+      <span class="char-emoji">${ch.emoji}</span>
+      <div class="char-name">${ch.name}</div>
+      <div class="char-class">${ch.class}</div>
+      ${renderStatBar('STR', ch.stats.str, 'str')}
+      ${renderStatBar('AGI', ch.stats.agi, 'agi')}
+      ${renderStatBar('MAG', ch.stats.mag, 'mag')}
+      ${renderStatBar('DEF', ch.stats.def, 'def')}
+      <div class="char-desc">${ch.desc}</div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderStatBar(label, val, cls) {
+  return `<div class="stat-bar">
+    <span class="stat-label">${label}</span>
+    <div class="stat-track"><div class="stat-fill ${cls}" style="width:${val}%"></div></div>
+    <span style="font-size:0.75rem;color:var(--parchment2);min-width:28px">${val}</span>
+  </div>`;
+}
+
+function selectChar(id, el) {
+  document.querySelectorAll('.char-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  selectedChar = CHARACTERS.find(c => c.id === id);
+  document.getElementById('start-btn').disabled = false;
+  document.getElementById('hero-name').placeholder = selectedChar.name + '...';
+}
+
+document.getElementById('hero-name').addEventListener('input', function() {
+  document.getElementById('start-btn').disabled = !selectedChar;
+});
+
+// ===================================================
+// START GAME
+// ===================================================
+function startGame() {
+  if (!selectedChar) return;
+  const inputName = document.getElementById('hero-name').value.trim();
+  gameState.name = inputName || selectedChar.name;
+  gameState.char = selectedChar;
+  gameState.hp = gameState.maxHp = selectedChar.base.hp;
+  gameState.mp = gameState.maxMp = selectedChar.base.mp;
+  gameState.atk = selectedChar.base.atk;
+  gameState.def = selectedChar.base.def;
+  gameState.agi = selectedChar.base.agi;
+
+  updateHUD();
+  showScreen('game-screen');
+  showLocation('town');
+}
+
+function updateHUD() {
+  const g = gameState;
+  document.getElementById('hud-avatar').textContent = g.char.emoji;
+  document.getElementById('hud-name').textContent = g.name;
+  document.getElementById('hud-level').textContent = `Nível ${g.level} · ${g.char.class}`;
+  
+  const hpPct = (g.hp / g.maxHp * 100).toFixed(0);
+  const xpPct = (g.xp / g.xpNext * 100).toFixed(0);
+  const mpPct = (g.mp / g.maxMp * 100).toFixed(0);
+  
+  document.getElementById('hp-bar').style.width = hpPct + '%';
+  document.getElementById('xp-bar').style.width = xpPct + '%';
+  document.getElementById('mp-bar').style.width = mpPct + '%';
+  document.getElementById('hp-val').textContent = `${g.hp}/${g.maxHp}`;
+  document.getElementById('xp-val').textContent = `${g.xp}/${g.xpNext} XP`;
+  document.getElementById('mp-val').textContent = `${g.mp}/${g.maxMp}`;
+  document.getElementById('stat-atk').textContent = g.atk;
+  document.getElementById('stat-def').textContent = g.def;
+  document.getElementById('stat-agi').textContent = g.agi;
+  document.getElementById('hud-gold').textContent = g.gold;
+  document.getElementById('hud-eggs').textContent = g.eggs.length;
+}
+
+// ===================================================
+// LOCATION / EXPLORE
+// ===================================================
+function showLocation(locId) {
+  gameState.location = locId;
+  gameState.phase = 'explore';
+  const loc = LOCATIONS.find(l => l.id === locId);
+  const area = document.getElementById('game-area');
+  area.className = `game-area ${loc.bg || ''}`;
+
+  let html = `
+    <div class="location-card">
+      <div class="location-header">
+        <div class="location-title">${loc.emoji} ${loc.name}</div>
+        <span class="location-badge badge-${loc.type}">${locTypeLabel(loc.type)}</span>
+      </div>
+      <div class="narrative-box loading" id="narrative">Gerando narrativa...</div>
+      <div class="actions-grid" id="actions-area"></div>
+    </div>
+    ${renderMap()}
+    ${renderInventoryPanel()}
+  `;
+  area.innerHTML = html;
+  generateNarrative(loc);
+  renderActions(loc);
+}
+
+function locTypeLabel(t) {
+  return { town:'Cidade', dungeon:'Masmorra', castle:'Castelo', dragon_lord:'Santuário' }[t] || t;
+}
+
+function renderMap() {
+  const uniq = new Set(gameState.unlockedLocations);
+  const cells = LOCATIONS.map(loc => {
+    const locked = !uniq.has(loc.id);
+    const current = loc.id === gameState.location;
+    const isBoss = loc.type === 'castle' || loc.id === 'lair';
+    return `<div class="map-cell ${locked?'locked':''} ${current?'current':''} ${isBoss?'boss':''}"
+      onclick="${locked?'':''}" title="${loc.name}"
+      ${locked?'':'onclick="showLocation(\''+loc.id+'\')"'}>
+      <span>${loc.emoji}</span>
+      <span class="map-cell-name">${loc.name.split(' ')[0]}</span>
+      ${current?'<span class="map-cell-badge">▶</span>':''}
+    </div>`;
+  }).join('');
+  return `<div class="panel">
+    <div class="panel-title">🗺 Mapa de Valdrath</div>
+    <div class="map-grid">${cells}</div>
+  </div>`;
+}
+
+function renderInventoryPanel() {
+  const eggs = gameState.eggs;
+  let eggsHtml = eggs.length === 0 
+    ? '<span style="color:var(--stone2);font-style:italic;font-size:0.85rem">Nenhum ovo recuperado ainda...</span>'
+    : eggs.map(e => `<div class="egg-item">${e.emoji} ${e.name}</div>`).join('');
+  
+  return `<div class="panel">
+    <div class="panel-title">🥚 Ovos Recuperados (${eggs.length}/10)</div>
+    <div class="eggs-display">${eggsHtml}</div>
+  </div>`;
+}
+
+function renderActions(loc) {
+  const actDiv = document.getElementById('actions-area');
+  let actions = [];
+
+  if (loc.type === 'town') {
+    actions = [
+      { icon:'⚔️', label:'Explorar Região', cost:'', fn:'exploreNearby()' },
+      { icon:'🏪', label:'Mercado', cost:'💰 Comprar', fn:'showShop()' },
+      { icon:'⛪', label:'Descansar', cost:`❤️ Curar`, fn:'rest()' },
+      { icon:'📜', label:'Missões Disponíveis', cost:'', fn:'showQuests()' },
+    ];
+  } else if (loc.type === 'dungeon' || loc.type === 'castle') {
+    actions = [
+      { icon:'⚔️', label:'Explorar Masmorra', cost:'⚠️ Perigo!', fn:'startDungeon()' },
+      { icon:'🕵️', label:'Procurar Ovos', cost:'Furtivo', fn:'searchEggs()' },
+      { icon:'🔙', label:'Voltar à Vila', cost:'', fn:"showLocation('town')" },
+    ];
+    if (loc.enemies && loc.enemies.length) {
+      actions.unshift({ icon:'💀', label:'Atacar Inimigo', cost:'Combate', fn:'randomCombat()' });
+    }
+  } else if (loc.type === 'dragon_lord') {
+    actions = [
+      { icon:'🐉', label:'Falar com Lorde Dragão', cost:'', fn:'talkDragonLord()' },
+      { icon:'🥚', label:'Entregar Ovos', cost:`${gameState.eggs.length} ovos`, fn:'deliverEggs()' },
+      { icon:'🔙', label:'Voltar à Vila', cost:'', fn:"showLocation('town')" },
+    ];
+  }
+
+  actDiv.innerHTML = actions.map(a =>
+    `<button class="action-btn" onclick="${a.fn}">
+      <span class="action-icon">${a.icon}</span>
+      <span class="action-label">${a.label}</span>
+      ${a.cost ? `<span class="action-cost">${a.cost}</span>` : ''}
+    </button>`
+  ).join('');
+}
+
+// ===================================================
+// AI NARRATIVE
+// ===================================================
+async function generateNarrative(loc, context='') {
+  const box = document.getElementById('narrative');
+  if (!box) return;
+  box.classList.add('loading');
+  box.textContent = '';
+
+  const g = gameState;
+  const prompt = `Você é o narrador de um RPG medieval de fantasia chamado "Dragon Egg Quest". Seja imersivo, épico e conciso (3-4 linhas).
+
+Herói: ${g.name}, ${g.char.class}, Nível ${g.level}, HP: ${g.hp}/${g.maxHp}
+Local: ${loc.name} (${locTypeLabel(loc.type)})
+Ovos recuperados: ${g.eggs.length}/10
+${context ? 'Contexto: ' + context : ''}
+
+Descreva a chegada do herói a este local de forma atmosférica e imersiva. Mencione detalhes sensoriais (sons, cheiros, visual). Se for masmorra/castelo, crie tensão. Se for vila, transmita alívio relativo. Use linguagem épica medieval.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('') || 'O herói avança pela terra sombria...';
+    box.classList.remove('loading');
+    await typeText(box, text);
+  } catch (e) {
+    box.classList.remove('loading');
+    box.textContent = narrativeFallback(loc);
+  }
+}
+
+async function typeText(el, text) {
+  el.textContent = '';
+  for (let i = 0; i < text.length; i++) {
+    el.textContent += text[i];
+    if (i % 3 === 0) await sleep(12);
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+function narrativeFallback(loc) {
+  const fallbacks = {
+    town: `${gameState.name} chega à Vila de Valdrath sob um céu encoberto. O cheiro de pão assado e fumaça de lareira mistura-se ao ar frio da noite. Os moradores sussurram sobre ovos de dragão roubados e os tempos sombrios que se aproximam.`,
+    dungeon: `A masmorra espreita além das pedras cobertas de musgo. ${gameState.name} ergue sua arma e avança. O silêncio aqui é perigoso — o tipo que precede o ataque.`,
+    castle: `As torres do castelo cortam o horizonte como espinhos negros. ${gameState.name} sente o poder maligno que emana dessas paredes. Em algum lugar lá dentro, um ovo de dragão espera por libertação.`,
+    dragon_lord: `Os Lordes Dragões residem aqui em majestade silenciosa. Sua presença faz o ar tremer. ${gameState.name} se ajoelha involuntariamente, sentindo o peso de eras sobre seus ombros.`,
+  };
+  const loc = LOCATIONS.find(l => l.id === gameState.location);
+  return fallbacks[loc?.type] || 'O herói avança pela terra desconhecida...';
+}
+
+// ===================================================
+// COMBAT SYSTEM
+// ===================================================
+function randomCombat() {
+  const loc = LOCATIONS.find(l => l.id === gameState.location);
+  if (!loc.enemies) return;
+  const enemyName = loc.enemies[Math.floor(Math.random() * loc.enemies.length)];
+  startCombat(enemyName);
+}
+
+function startDungeon() {
+  const loc = LOCATIONS.find(l => l.id === gameState.location);
+  if (loc.boss) {
+    // Boss fight!
+    startCombat(loc.boss, true);
+  } else if (loc.enemies) {
+    const enemyName = loc.enemies[Math.floor(Math.random() * loc.enemies.length)];
+    startCombat(enemyName);
+  }
+}
+
+function startCombat(enemyName, isBoss = false) {
+  const baseEnemy = ENEMIES[enemyName] || ENEMIES['goblin'];
+  // Scale enemy to player level
+  const scale = 1 + (gameState.level - 1) * 0.15;
+  const enemy = {
+    name: enemyName,
+    emoji: baseEnemy.emoji,
+    hp: Math.floor(baseEnemy.hp * scale),
+    maxHp: Math.floor(baseEnemy.hp * scale),
+    atk: Math.floor(baseEnemy.atk * scale),
+    def: Math.floor(baseEnemy.def * scale),
+    xp: baseEnemy.xp,
+    gold: baseEnemy.gold,
+    egg_chance: baseEnemy.egg_chance,
+    boss: baseEnemy.boss || isBoss,
+  };
+  gameState.combat = enemy;
+  gameState.phase = 'combat';
+  gameState.turn = 0;
+  gameState.isDefending = false;
+  renderCombat([]);
+}
+
+function renderCombat(log) {
+  const area = document.getElementById('game-area');
+  const g = gameState;
+  const e = g.combat;
+  if (!e) return;
+
+  const hpPct = (g.hp / g.maxHp * 100).toFixed(0);
+  const ehpPct = (e.hp / e.maxHp * 100).toFixed(0);
+
+  area.innerHTML = `
+    <div class="combat-box">
+      <div class="combat-title">⚔ COMBATE ${e.boss ? '— BOSS!' : ''} ⚔</div>
+      <div class="combatants">
+        <div class="combatant">
+          <span class="combatant-avatar">${g.char.emoji}</span>
+          <div class="combatant-name">${g.name}</div>
+          <div class="combatant-hp-bar">
+            <div class="bar-wrap" style="justify-content:center">
+              <div class="bar-track" style="width:100px"><div class="bar-fill hp" style="width:${hpPct}%"></div></div>
+              <span class="bar-val">${g.hp}/${g.maxHp}</span>
+            </div>
+          </div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="combatant">
+          <span class="combatant-avatar">${e.emoji}</span>
+          <div class="combatant-name">${e.name}</div>
+          <div class="combatant-hp-bar">
+            <div class="bar-wrap" style="justify-content:center">
+              <div class="bar-track" style="width:100px"><div class="bar-fill hp" style="width:${ehpPct}%"></div></div>
+              <span class="bar-val">${e.hp}/${e.maxHp}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="combat-log" id="combat-log">
+        ${log.map(l => `<div class="${l.cls}">${l.text}</div>`).join('')}
+      </div>
+      <div class="combat-actions">
+        <button class="combat-btn attack" onclick="combatAction('attack')">⚔ Atacar</button>
+        <button class="combat-btn magic" onclick="combatAction('magic')" ${g.mp < 15?'disabled':''}>✨ Magia (15 MP)</button>
+        <button class="combat-btn defend" onclick="combatAction('defend')">🛡 Defender</button>
+        <button class="combat-btn flee" onclick="combatAction('flee')">💨 Fugir</button>
+      </div>
+    </div>
+    ${renderInventoryPanel()}
+  `;
+
+  // Scroll log to bottom
+  const logEl = document.getElementById('combat-log');
+  if (logEl) logEl.scrollTop = logEl.scrollHeight;
+}
+
+let combatLog = [];
+
+function combatAction(action) {
+  const g = gameState;
+  const e = g.combat;
+  if (!e) return;
+  g.turn++;
+
+  let newLogs = [];
+
+  if (action === 'flee') {
+    const success = Math.random() < 0.5 + (g.agi - e.atk) * 0.02;
+    if (success) {
+      showNotification('💨 Você conseguiu fugir!');
+      gameState.combat = null;
+      gameState.phase = 'explore';
+      showLocation(gameState.location);
+      return;
+    } else {
+      newLogs.push({ cls: 'log-miss', text: '💨 Tentativa de fuga falhou!' });
+    }
+  }
+
+  if (action === 'defend') {
+    g.isDefending = true;
+    newLogs.push({ cls: 'log-heal', text: `🛡 ${g.name} assume postura defensiva!` });
+  }
+
+  if (action === 'attack') {
+    g.isDefending = false;
+    const crit = Math.random() < 0.15;
+    const miss = Math.random() < 0.08;
+    if (miss) {
+      newLogs.push({ cls: 'log-miss', text: `⚡ ${g.name} errou o ataque!` });
+    } else {
+      let dmg = Math.max(1, g.atk - e.def + Math.floor(Math.random() * 5));
+      if (crit) { dmg = Math.floor(dmg * 1.8); }
+      e.hp = Math.max(0, e.hp - dmg);
+      newLogs.push({ cls: crit ? 'log-crit' : 'log-hit', text: `⚔ ${g.name} causou ${dmg}${crit ? ' (CRÍTICO!)' : ''} de dano a ${e.name}!` });
+    }
+  }
+
+  if (action === 'magic') {
+    g.isDefending = false;
+    if (g.mp >= 15) {
+      g.mp -= 15;
+      const magDmg = Math.floor(g.atk * 1.5 + Math.random() * 10);
+      e.hp = Math.max(0, e.hp - magDmg);
+      const skill = g.char.skills[Math.floor(Math.random() * g.char.skills.length)];
+      newLogs.push({ cls: 'log-magic', text: `✨ ${g.name} usou ${skill}! ${magDmg} de dano mágico!` });
+    }
+  }
+
+  // Check enemy death
+  if (e.hp <= 0) {
+    combatVictory(newLogs);
+    return;
+  }
+
+  // Enemy turn
+  const eMiss = Math.random() < 0.1 - g.agi * 0.005;
+  if (eMiss) {
+    newLogs.push({ cls: 'log-miss', text: `💨 ${e.name} errou o ataque!` });
+  } else {
+    const defBonus = g.isDefending ? Math.floor(g.def * 0.5) : 0;
+    let eDmg = Math.max(1, e.atk - g.def - defBonus + Math.floor(Math.random() * 4));
+    // Boss occasionally hits harder
+    if (e.boss && Math.random() < 0.2) {
+      eDmg = Math.floor(eDmg * 1.5);
+      newLogs.push({ cls: 'log-enemy', text: `💀 ${e.name} usou ATAQUE ESPECIAL! ${eDmg} de dano!` });
+    } else {
+      newLogs.push({ cls: 'log-enemy', text: `👹 ${e.name} atacou! ${eDmg} de dano!` });
+    }
+    g.hp = Math.max(0, g.hp - eDmg);
+  }
+  g.isDefending = false;
+
+  updateHUD();
+
+  // Check player death
+  if (g.hp <= 0) {
+    combatDefeat(newLogs);
+    return;
+  }
+
+  combatLog = [...combatLog.slice(-8), ...newLogs];
+  renderCombat(combatLog);
+}
+
+function combatVictory(logs) {
+  const g = gameState;
+  const e = g.combat;
+  logs.push({ cls: 'log-crit', text: `🏆 VITÓRIA! ${e.name} foi derrotado!` });
+  
+  // Rewards
+  g.gold += e.gold;
+  const xpGained = e.xp;
+  g.xp += xpGained;
+  logs.push({ cls: 'log-heal', text: `✨ +${xpGained} XP  💰 +${e.gold} ouro` });
+
+  // Egg drop
+  let eggDropped = null;
+  if (Math.random() < e.egg_chance && g.eggs.length < 10) {
+    const eggType = EGG_TYPES[Math.floor(Math.random() * EGG_TYPES.length)];
+    g.eggs.push(eggType);
+    eggDropped = eggType;
+    logs.push({ cls: 'log-magic', text: `🥚 Ovo de Dragão encontrado: ${eggType.emoji} ${eggType.name}!` });
+  }
+
+  // Unlock next location
+  unlockNextLocation();
+
+  // Level up check
+  let leveledUp = false;
+  while (g.xp >= g.xpNext) {
+    g.xp -= g.xpNext;
+    g.level++;
+    g.xpNext = Math.floor(g.xpNext * 1.4);
+    g.maxHp += 15; g.hp = Math.min(g.hp + 20, g.maxHp);
+    g.maxMp += 8; g.mp = Math.min(g.mp + 10, g.maxMp);
+    g.atk += 2; g.def += 1; g.agi += 1;
+    leveledUp = true;
+  }
+
+  g.combat = null;
+  g.phase = 'explore';
+  combatLog = [];
+
+  updateHUD();
+  renderCombat([...combatLog, ...logs]);
+
+  setTimeout(() => {
+    if (leveledUp) showLevelUp();
+    else {
+      showLocation(g.location);
+      if (eggDropped) showNotification(`🥚 Ovo obtido: ${eggDropped.emoji} ${eggDropped.name}`);
+    }
+  }, leveledUp ? 500 : 2000);
+}
+
+function combatDefeat(logs) {
+  const g = gameState;
+  logs.push({ cls: 'log-enemy', text: `💀 ${g.name} foi derrotado...` });
+  combatLog = [...combatLog.slice(-6), ...logs];
+  renderCombat(combatLog);
+  
+  // Penalty: lose some gold, restore HP partially
+  setTimeout(() => {
+    g.gold = Math.max(0, g.gold - 20);
+    g.hp = Math.floor(g.maxHp * 0.4);
+    g.combat = null;
+    g.phase = 'explore';
+    combatLog = [];
+    updateHUD();
+    showNotification('💀 Você foi derrotado! Perdeu 20 ouro e voltou à vila...');
+    showLocation('town');
+  }, 2500);
+}
+
+// ===================================================
+// EXPLORE ACTIONS
+// ===================================================
+function exploreNearby() {
+  // Unlock a random nearby location
+  const allLocs = LOCATIONS.filter(l => !gameState.unlockedLocations.includes(l.id) && l.level <= gameState.level + 2);
+  if (allLocs.length > 0) {
+    const newLoc = allLocs[Math.floor(Math.random() * allLocs.length)];
+    gameState.unlockedLocations.push(newLoc.id);
+    showNotification(`🗺 Nova área descoberta: ${newLoc.emoji} ${newLoc.name}!`);
+    showLocation(gameState.location);
+  } else {
+    showNotification('🗺 Nenhuma área nova encontrada por enquanto...');
+  }
+}
+
+function searchEggs() {
+  // Small chance of finding an egg without combat, but maybe trigger encounter
+  const chance = Math.random();
+  if (chance < 0.25 && gameState.eggs.length < 10) {
+    const eggType = EGG_TYPES[Math.floor(Math.random() * EGG_TYPES.length)];
+    gameState.eggs.push(eggType);
+    updateHUD();
+    showNotification(`🥚 Ovo escondido encontrado! ${eggType.emoji} ${eggType.name}`);
+    showLocation(gameState.location);
+  } else if (chance < 0.6) {
+    showNotification('👁 Você foi detectado! Combate iniciado!');
+    setTimeout(randomCombat, 800);
+  } else {
+    showNotification('🔍 Você buscou pelos corredores... nada desta vez.');
+  }
+}
+
+function rest() {
+  const cost = 20;
+  if (gameState.gold < cost) {
+    showNotification('💰 Ouro insuficiente para descansar! (20 ouro)');
+    return;
+  }
+  gameState.gold -= cost;
+  gameState.hp = gameState.maxHp;
+  gameState.mp = gameState.maxMp;
+  updateHUD();
+  showNotification('💤 Você descansou! HP e MP totalmente restaurados.');
+  showLocation(gameState.location);
+}
+
+function showShop() {
+  const area = document.getElementById('game-area');
+  const shopItems = [
+    { name: 'Poção de Cura', emoji: '🧪', cost: 30, effect: `+${Math.floor(gameState.maxHp * 0.5)} HP`, fn: 'buyPotion()' },
+    { name: 'Elixir de Mana', emoji: '💧', cost: 25, effect: '+30 MP', fn: 'buyMana()' },
+    { name: 'Espada Reforçada', emoji: '⚔️', cost: 80, effect: '+5 ATQ', fn: 'buyWeapon()' },
+    { name: 'Armadura Leve', emoji: '🛡️', cost: 70, effect: '+4 DEF', fn: 'buyArmor()' },
+  ];
+
+  area.innerHTML = `
+    <div class="location-card">
+      <div class="location-header">
+        <div class="location-title">🏪 Mercado da Vila</div>
+      </div>
+      <div class="narrative-box">O mercador acena com um sorriso astuto. "Tenho as melhores mercadorias de Valdrath, aventureiro!"</div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1rem">
+        ${shopItems.map(i => `
+          <div style="border:1px solid var(--stone2);padding:1rem;background:rgba(0,0,0,0.3);flex:1;min-width:150px;text-align:center">
+            <div style="font-size:2rem">${i.emoji}</div>
+            <div style="font-family:'Cinzel',serif;font-size:0.85rem;color:var(--gold);margin:0.3rem 0">${i.name}</div>
+            <div style="font-size:0.75rem;color:var(--dragon-green);margin-bottom:0.5rem">${i.effect}</div>
+            <button class="action-btn" onclick="${i.fn}" style="width:100%;justify-content:center">
+              💰 ${i.cost} ouro
+            </button>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn" onclick="showLocation('town')">← Voltar</button>
+    </div>
+    ${renderInventoryPanel()}
+  `;
+}
+
+function buyPotion() {
+  if (gameState.gold < 30) { showNotification('💰 Ouro insuficiente!'); return; }
+  gameState.gold -= 30;
+  const heal = Math.floor(gameState.maxHp * 0.5);
+  gameState.hp = Math.min(gameState.maxHp, gameState.hp + heal);
+  updateHUD(); showNotification(`🧪 Poção usada! +${heal} HP`);
+}
+function buyMana() {
+  if (gameState.gold < 25) { showNotification('💰 Ouro insuficiente!'); return; }
+  gameState.gold -= 25;
+  gameState.mp = Math.min(gameState.maxMp, gameState.mp + 30);
+  updateHUD(); showNotification('💧 Elixir usado! +30 MP');
+}
+function buyWeapon() {
+  if (gameState.gold < 80) { showNotification('💰 Ouro insuficiente!'); return; }
+  gameState.gold -= 80; gameState.atk += 5;
+  updateHUD(); showNotification('⚔️ Arma comprada! +5 ATQ');
+}
+function buyArmor() {
+  if (gameState.gold < 70) { showNotification('💰 Ouro insuficiente!'); return; }
+  gameState.gold -= 70; gameState.def += 4;
+  updateHUD(); showNotification('🛡️ Armadura comprada! +4 DEF');
+}
+
+function showQuests() {
+  const area = document.getElementById('game-area');
+  const quests = [
+    { name: 'Caçador de Ovos', desc: 'Recupere 3 ovos de dragão', reward: '🏆 +200 XP, 💰 100 ouro', progress: `${Math.min(gameState.eggs.length, 3)}/3` },
+    { name: 'Desbravador', desc: 'Explore 5 locais diferentes', reward: '🏆 +300 XP', progress: `${gameState.unlockedLocations.length}/5` },
+    { name: 'Guerreiro Experiente', desc: 'Alcance o Nível 5', reward: '💰 200 ouro', progress: `${gameState.level}/5` },
+  ];
+
+  area.innerHTML = `
+    <div class="location-card">
+      <div class="location-title" style="margin-bottom:1rem">📜 Missões Disponíveis</div>
+      ${quests.map(q => `
+        <div style="border:1px solid var(--stone2);padding:1rem;margin-bottom:0.7rem;background:rgba(0,0,0,0.3)">
+          <div style="font-family:'Cinzel',serif;color:var(--gold);margin-bottom:0.3rem">${q.name}</div>
+          <div style="font-size:0.85rem;color:var(--parchment2);margin-bottom:0.3rem">${q.desc}</div>
+          <div style="font-size:0.8rem;color:var(--dragon-green)">Recompensa: ${q.reward}</div>
+          <div style="font-size:0.75rem;color:var(--gold-dark);margin-top:0.3rem">Progresso: ${q.progress}</div>
+        </div>
+      `).join('')}
+      <button class="btn" onclick="showLocation('town')">← Voltar</button>
+    </div>
+    ${renderInventoryPanel()}
+  `;
+}
+
+// ===================================================
+// DRAGON LORD
+// ===================================================
+async function talkDragonLord() {
+  const g = gameState;
+  const area = document.getElementById('game-area');
+  
+  area.innerHTML = `
+    <div class="reward-box">
+      <div class="reward-title">🐉 Os Lordes Dragões falam...</div>
+      <div class="narrative-box loading" id="dragon-speech">Gerando discurso ancestral...</div>
+      <button class="btn" onclick="showLocation('dragon_lord')" style="margin-top:1rem">← Voltar</button>
+    </div>
+    ${renderInventoryPanel()}
+  `;
+
+  const prompt = `Você é um Lorde Dragão anciano e majestoso em um jogo de RPG. Fale com um herói chamado "${g.name}" (${g.char.class}, Nível ${g.level}). O herói trouxe ${g.eggs.length} ovo(s) de volta. Seja solene, épico, com linguagem arcaica. 3-4 frases.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('') || 'Herói... tua bravura honra os céus.';
+    const speechEl = document.getElementById('dragon-speech');
+    if (speechEl) { speechEl.classList.remove('loading'); await typeText(speechEl, text); }
+  } catch (e) {
+    const el = document.getElementById('dragon-speech');
+    if (el) { el.classList.remove('loading'); el.textContent = `"${g.name}... nós aguardamos há séculos. Recupera nossos filhos e serás lembrado para sempre."`; }
+  }
+}
+
+async function deliverEggs() {
+  const g = gameState;
+  if (g.eggs.length === 0) {
+    showNotification('🥚 Você não tem ovos para entregar!');
+    return;
+  }
+
+  const deliveredEggs = [...g.eggs];
+  let totalGold = 0;
+  let totalXp = 0;
+
+  deliveredEggs.forEach(egg => {
+    totalGold += egg.value * 2;
+    totalXp += egg.value * 3;
+  });
+
+  g.gold += totalGold;
+  g.xp += totalXp;
+  g.eggs = [];
+
+  const area = document.getElementById('game-area');
+  area.innerHTML = `
+    <div class="reward-box">
+      <div class="reward-title">🐉 Ovos Entregues aos Lordes!</div>
+      <div style="font-size:3rem;text-align:center;margin:1rem 0">🎉</div>
+      <div class="narrative-box" id="reward-speech">O Lorde Dragão aguarda...</div>
+      <div class="reward-items">
+        ${deliveredEggs.map(e => `<div class="reward-item">${e.emoji} ${e.name}</div>`).join('')}
+      </div>
+      <div style="display:flex;gap:1rem;justify-content:center;margin:1rem 0;flex-wrap:wrap">
+        <div class="reward-item">💰 +${totalGold} Ouro</div>
+        <div class="reward-item">✨ +${totalXp} XP</div>
+      </div>
+      <button class="btn" onclick="showLocation('dragon_lord')" style="margin-top:1rem">← Continuar a Jornada</button>
+    </div>
+  `;
+
+  updateHUD();
+
+  // Check level up
+  let leveledUp = false;
+  while (g.xp >= g.xpNext) {
+    g.xp -= g.xpNext;
+    g.level++;
+    g.xpNext = Math.floor(g.xpNext * 1.4);
+    g.maxHp += 15; g.hp = Math.min(g.hp + 20, g.maxHp);
+    g.maxMp += 8;
+    g.atk += 2; g.def += 1; g.agi += 1;
+    leveledUp = true;
+  }
+
+  updateHUD();
+
+  const prompt = `Você é um Lorde Dragão anciano em um RPG. O herói "${g.name}" acaba de entregar ${deliveredEggs.length} ovo(s) de volta. Reaja com gratidão épica e solene. 3 frases curtas.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.map(c => c.text || '').join('') || `Que os céus te abençoem, ${g.name}. Nossos filhos voltaram para casa.`;
+    const el = document.getElementById('reward-speech');
+    if (el) { el.classList.remove('loading'); await typeText(el, text); }
+  } catch(err) {
+    const el = document.getElementById('reward-speech');
+    if (el) el.textContent = `"Nossos filhos foram devolvidos! Que os céus guardem teu nome, ${g.name}, para todo o sempre."`;
+  }
+
+  if (leveledUp) setTimeout(showLevelUp, 1500);
+}
+
+// ===================================================
+// LEVEL UP
+// ===================================================
+function showLevelUp() {
+  const g = gameState;
+  const overlay = document.createElement('div');
+  overlay.className = 'level-up-overlay';
+  overlay.innerHTML = `
+    <div class="level-up-box">
+      <div style="font-size:3rem;margin-bottom:0.5rem">⭐</div>
+      <div class="level-up-title">SUBIU DE NÍVEL!</div>
+      <div class="level-up-num">${g.level}</div>
+      <div class="level-up-bonus">
+        +15 HP máximo · +8 MP máximo<br>
+        +2 ATQ · +1 DEF · +1 AGI
+      </div>
+      <button class="btn" onclick="this.closest('.level-up-overlay').remove(); showLocation(gameState.location)">
+        Continuar →
+      </button>
+    </div>
+  `;
+  document.body.appendChild(overlay);
+}
+
+// ===================================================
+// UNLOCK LOCATIONS
+// ===================================================
+function unlockNextLocation() {
+  const g = gameState;
+  const locked = LOCATIONS.filter(l => !g.unlockedLocations.includes(l.id) && l.level <= g.level + 1);
+  if (locked.length > 0 && Math.random() < 0.5) {
+    const newLoc = locked[0];
+    g.unlockedLocations.push(newLoc.id);
+    setTimeout(() => showNotification(`🗺 Nova área desbloqueada: ${newLoc.emoji} ${newLoc.name}!`), 1500);
+  }
+}
+
+// ===================================================
+// NOTIFICATIONS
+// ===================================================
+function showNotification(msg) {
+  const el = document.createElement('div');
+  el.className = 'notification';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+// ===================================================
+// SAVE / LOAD (cloud using localStorage as fallback)
+// ===================================================
+function saveGame() {
+  try {
+    localStorage.setItem('deq_save', JSON.stringify(gameState));
+    showNotification('💾 Jogo salvo!');
+  } catch(e) { showNotification('❌ Erro ao salvar.'); }
+}
+
+function loadGame() {
+  try {
+    const saved = localStorage.getItem('deq_save');
+    if (saved) {
+      const s = JSON.parse(saved);
+      Object.assign(gameState, s);
+      updateHUD();
+      showScreen('game-screen');
+      showLocation(gameState.location);
+      showNotification('📂 Jogo carregado!');
+      return true;
+    }
+  } catch(e) {}
+  return false;
+}
+
+// Auto-save every 30s
+setInterval(saveGame, 30000);
+
+// Check for saved game on title
+window.addEventListener('load', () => {
+  // Add load button to title if save exists
+  if (localStorage.getItem('deq_save')) {
+    const titleBtns = document.querySelector('#title-screen');
+    const loadBtn = document.createElement('button');
+    loadBtn.className = 'btn';
+    loadBtn.style.marginTop = '0.8rem';
+    loadBtn.textContent = '📂 Continuar Jogo';
+    loadBtn.onclick = loadGame;
+    titleBtns.appendChild(loadBtn);
+  }
+});
+</script>
+</body>
+</html>
